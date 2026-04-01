@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>⚡ FreelanceBTC — Bitcoin Lightning Marketplace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+:root {
+  --btc:       #F7931A;
+  --btc-dim:   #c97414;
+  --cyan:      #00E5FF;
+  --cyan-dim:  #00b5cc;
+  --green:     #00FF88;
+  --red:       #FF3366;
+  --yellow:    #FFD600;
+  --bg:        #080B0F;
+  --bg1:       #0D1117;
+  --bg2:       #161B22;
+  --bg3:       #1C2333;
+  --border:    rgba(255,255,255,0.07);
+  --border-hi: rgba(247,147,26,0.35);
+  --text:      #E6EDF3;
+  --text-dim:  #7D8590;
+  --text-mute: #484F58;
+  --mono:      'Space Mono', monospace;
+  --display:   'Bebas Neue', sans-serif;
+  --body:      'Inter', sans-serif;
+  --radius:    6px;
+  --glow-btc:  0 0 24px rgba(247,147,26,0.25);
+  --glow-cyan: 0 0 24px rgba(0,229,255,0.2);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body, #root {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg1); }
+::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 2px; }
+
+/* ─── LAYOUT ───────────────────────────────────────────── */
+.app { display: flex; height: 100vh; overflow: hidden; }
+
+.sidebar {
+  width: 220px;
+  min-width: 220px;
+  background: var(--bg1);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.sidebar::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 1px;
+  background: linear-gradient(180deg, transparent, var(--btc), transparent);
+  opacity: 0.3;
+}
+
+.sidebar-logo {
+  padding: 28px 24px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-mark {
+  font-family: var(--display);
+  font-size: 26px;
+  letter-spacing: 2px;
+  color: var(--btc);
+  line-height: 1;
+}
+.logo-sub {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-mute);
+  letter-spacing: 3px;
+  margin-top: 4px;
+  text-transform: uppercase;
+}
+
+.nav { flex: 1; padding: 16px 0; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 24px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-dim);
+  transition: all 0.15s;
+  letter-spacing: 0.3px;
+  position: relative;
+}
+.nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+.nav-item.active {
+  color: var(--btc);
+  background: rgba(247,147,26,0.07);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 50%; transform: translateY(-50%);
+  width: 2px; height: 60%;
+  background: var(--btc);
+  border-radius: 0 2px 2px 0;
+}
+.nav-icon { width: 16px; text-align: center; }
+
+.sidebar-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--btc), var(--cyan));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--bg);
+  flex-shrink: 0;
+}
+.user-info { flex: 1; min-width: 0; }
+.user-name { font-size: 12px; font-weight: 600; truncate: ellipsis; white-space: nowrap; overflow: hidden; }
+.user-role {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--text-mute);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.logout-btn {
+  background: none; border: none;
+  color: var(--text-mute);
+  cursor: pointer; font-size: 11px; padding: 4px;
+  transition: color 0.15s;
+}
+.logout-btn:hover { color: var(--red); }
+
+.main {
+  flex: 1;
+  overflow-y: auto;
+  background: var(--bg);
+}
+
+/* ─── PAGE HEADER ──────────────────────────────────────── */
+.page-header {
+  padding: 36px 40px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+.page-title {
+  font-family: var(--display);
+  font-size: 36px;
+  letter-spacing: 2px;
+  color: var(--text);
+  line-height: 1;
+}
+.page-title span { color: var(--btc); }
+.page-sub {
+  font-size: 13px;
+  color: var(--text-dim);
+  margin-top: 6px;
+  font-family: var(--mono);
+}
+
+/* ─── CARDS ────────────────────────────────────────────── */
+.content { padding: 28px 40px 60px; }
+
+.card {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.card:hover { border-color: rgba(247,147,26,0.2); }
+.card-hi {
+  border-color: var(--border-hi);
+  box-shadow: var(--glow-btc);
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+/* ─── STAT TILES ───────────────────────────────────────── */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 28px;
+}
+@media (max-width: 900px) { .stat-row { grid-template-columns: repeat(2,1fr); } }
+
+.stat-tile {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  position: relative;
+  overflow: hidden;
+}
+.stat-tile::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent, var(--btc)), transparent);
+}
+.stat-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: var(--text-mute);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-family: var(--display);
+  font-size: 28px;
+  letter-spacing: 1px;
+  color: var(--text);
+  line-height: 1;
+}
+.stat-value.btc { color: var(--btc); }
+.stat-value.cyan { color: var(--cyan); }
+.stat-value.green { color: var(--green); }
+.stat-change {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-mute);
+  margin-top: 4px;
+}
+
+/* ─── TASK CARD ────────────────────────────────────────── */
+.task-card {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 22px;
+  cursor: pointer;
+  transition: all 0.18s;
+  position: relative;
+  overflow: hidden;
+}
+.task-card:hover {
+  border-color: rgba(247,147,26,0.3);
+  background: var(--bg2);
+  transform: translateY(-1px);
+}
+.task-card::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, var(--btc), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.task-card:hover::after { opacity: 1; }
+
+.task-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.task-title { font-size: 14px; font-weight: 600; line-height: 1.4; flex: 1; }
+.task-budget {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--btc);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.task-desc {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: 8px 0;
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.task-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.tag {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  letter-spacing: 0.5px;
+}
+.tag.btc-tag { color: var(--btc); border-color: rgba(247,147,26,0.25); background: rgba(247,147,26,0.08); }
+.tag.cyan-tag { color: var(--cyan); border-color: rgba(0,229,255,0.25); background: rgba(0,229,255,0.06); }
+.tag.green-tag { color: var(--green); border-color: rgba(0,255,136,0.25); background: rgba(0,255,136,0.06); }
+.tag.red-tag { color: var(--red); border-color: rgba(255,51,102,0.25); background: rgba(255,51,102,0.06); }
+
+.score-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.score-track {
+  flex: 1;
+  height: 3px;
+  background: rgba(255,255,255,0.07);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.score-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--btc));
+  border-radius: 2px;
+  transition: width 0.4s;
+}
+.score-label {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-mute);
+  white-space: nowrap;
+}
+
+/* ─── FORMS ─────────────────────────────────────────────── */
+.form { display: flex; flex-direction: column; gap: 18px; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+label {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--text-mute);
+}
+
+input, textarea, select {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--btc);
+  box-shadow: 0 0 0 2px rgba(247,147,26,0.1);
+}
+textarea { min-height: 100px; resize: vertical; line-height: 1.6; }
+select { cursor: pointer; }
+select option { background: var(--bg2); }
+
+/* ─── BUTTONS ────────────────────────────────────────────── */
+.btn {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 10px 20px;
+  border-radius: var(--radius);
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.btn-primary {
+  background: var(--btc);
+  color: #000;
+}
+.btn-primary:hover { background: #ff9f20; box-shadow: var(--glow-btc); }
+.btn-primary:disabled { background: var(--bg3); color: var(--text-mute); cursor: not-allowed; box-shadow: none; }
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+}
+.btn-secondary:hover { border-color: var(--btc); color: var(--btc); }
+
+.btn-cyan {
+  background: transparent;
+  border: 1px solid var(--cyan);
+  color: var(--cyan);
+}
+.btn-cyan:hover { background: rgba(0,229,255,0.08); box-shadow: var(--glow-cyan); }
+
+.btn-danger {
+  background: transparent;
+  border: 1px solid var(--red);
+  color: var(--red);
+}
+.btn-danger:hover { background: rgba(255,51,102,0.08); }
+
+.btn-sm { padding: 6px 14px; font-size: 10px; }
+.btn-lg { padding: 14px 28px; font-size: 13px; }
+.btn-full { width: 100%; justify-content: center; }
+
+/* ─── AUTH SCREEN ───────────────────────────────────────── */
+.auth-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+}
+.auth-screen::before {
+  content: '';
+  position: fixed;
+  top: -40%; left: -20%;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(247,147,26,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+.auth-screen::after {
+  content: '';
+  position: fixed;
+  bottom: -30%; right: -10%;
+  width: 500px; height: 500px;
+  background: radial-gradient(circle, rgba(0,229,255,0.04) 0%, transparent 70%);
+  pointer-events: none;
+}
+.auth-box {
+  width: 440px;
+  max-width: 95vw;
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 40px;
+  position: relative;
+  z-index: 1;
+}
+.auth-box::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--btc), var(--cyan), transparent);
+}
+.auth-logo {
+  font-family: var(--display);
+  font-size: 42px;
+  letter-spacing: 3px;
+  color: var(--btc);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+.auth-tagline {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-mute);
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 32px;
+}
+.auth-tabs {
+  display: flex;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--border);
+}
+.auth-tab {
+  flex: 1;
+  padding: 10px;
+  text-align: center;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: all 0.15s;
+}
+.auth-tab.active { color: var(--btc); border-bottom-color: var(--btc); }
+.role-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.role-btn {
+  padding: 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 1px;
+  transition: all 0.15s;
+  text-align: center;
+}
+.role-btn.active { border-color: var(--btc); color: var(--btc); background: rgba(247,147,26,0.08); }
+
+/* ─── INVOICE DISPLAY ───────────────────────────────────── */
+.invoice-box {
+  background: var(--bg2);
+  border: 1px solid var(--border-hi);
+  border-radius: var(--radius);
+  padding: 16px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--text-dim);
+  word-break: break-all;
+  line-height: 1.7;
+  position: relative;
+}
+.invoice-box .copy-btn {
+  position: absolute;
+  top: 8px; right: 8px;
+  background: rgba(247,147,26,0.15);
+  border: 1px solid var(--btc);
+  color: var(--btc);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 9px;
+  cursor: pointer;
+  font-family: var(--mono);
+  letter-spacing: 1px;
+}
+
+/* ─── BADGE / STATUS ────────────────────────────────────── */
+.badge {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+.badge::before { content: '●'; font-size: 7px; }
+.badge-open     { color: var(--cyan); background: rgba(0,229,255,0.1); }
+.badge-progress { color: var(--yellow); background: rgba(255,214,0,0.1); }
+.badge-submitted { color: var(--btc); background: rgba(247,147,26,0.1); }
+.badge-completed { color: var(--green); background: rgba(0,255,136,0.1); }
+.badge-disputed  { color: var(--red); background: rgba(255,51,102,0.1); }
+.badge-cancelled { color: var(--text-mute); background: rgba(255,255,255,0.05); }
+
+/* ─── MODAL ─────────────────────────────────────────────── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+.modal {
+  background: var(--bg1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 28px 32px;
+  width: 560px;
+  max-width: 100%;
+  max-height: 85vh;
+  overflow-y: auto;
+  position: relative;
+}
+.modal::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--btc), transparent);
+}
+.modal-title {
+  font-family: var(--display);
+  font-size: 24px;
+  letter-spacing: 2px;
+  color: var(--text);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-close {
+  background: none; border: none;
+  color: var(--text-mute);
+  cursor: pointer; font-size: 18px;
+  transition: color 0.15s;
+}
+.modal-close:hover { color: var(--red); }
+
+/* ─── TOAST ─────────────────────────────────────────────── */
+.toast-area {
+  position: fixed;
+  bottom: 28px; right: 28px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+.toast {
+  padding: 12px 18px;
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  animation: slideIn 0.25s ease;
+  pointer-events: all;
+  max-width: 360px;
+}
+.toast-success { background: #0a1f13; border: 1px solid var(--green); color: var(--green); }
+.toast-error   { background: #1f0a10; border: 1px solid var(--red);   color: var(--red); }
+.toast-info    { background: #0a1318; border: 1px solid var(--cyan);  color: var(--cyan); }
+.toast-btc     { background: #1a1000; border: 1px solid var(--btc);   color: var(--btc); }
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ─── LIGHTNING ANIMATION ───────────────────────────────── */
+.ln-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--btc);
+  animation: pulse 2s ease infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* ─── DIVIDER ───────────────────────────────────────────── */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 20px 0;
+}
+
+/* ─── EMPTY STATE ───────────────────────────────────────── */
+.empty {
+  text-align: center;
+  padding: 60px 20px;
+  color: var(--text-mute);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.empty-icon { font-size: 40px; margin-bottom: 16px; opacity: 0.4; }
+
+/* ─── UTILS ─────────────────────────────────────────────── */
+.flex { display: flex; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.gap-16 { gap: 16px; }
+.mt-4 { margin-top: 4px; }
+.mt-8 { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+.mt-20 { margin-top: 20px; }
+.mt-28 { margin-top: 28px; }
+.text-mono { font-family: var(--mono); }
+.text-dim { color: var(--text-dim); }
+.text-mute { color: var(--text-mute); }
+.text-btc { color: var(--btc); }
+.text-cyan { color: var(--cyan); }
+.text-green { color: var(--green); }
+.text-red { color: var(--red); }
+.text-sm { font-size: 12px; }
+.text-xs { font-size: 11px; }
+.bold { font-weight: 700; }
+.section-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.spinner {
+  width: 16px; height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--btc);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.ticker {
+  font-family: var(--display);
+  font-size: 13px;
+  letter-spacing: 2px;
+  padding: 4px 10px;
+  border-radius: 4px;
+  background: rgba(247,147,26,0.1);
+  color: var(--btc);
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback, useRef, createContext, useContext } = React;
+
+// ─── CONFIG ──────────────────────────────────────────────
+const API = 'http://localhost:8000';
+
+// ─── API HELPER ──────────────────────────────────────────
+const api = {
+  async call(method, path, body, token) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const res = await fetch(`${API}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      throw new Error(err.detail || 'Request failed');
+    }
+    return res.json();
+  },
+  get:    (p, t)    => api.call('GET',    p, null, t),
+  post:   (p, b, t) => api.call('POST',   p, b, t),
+  put:    (p, b, t) => api.call('PUT',    p, b, t),
+  delete: (p, t)    => api.call('DELETE', p, null, t),
+};
+
+// ─── APP CONTEXT ─────────────────────────────────────────
+const AppCtx = createContext(null);
+
+// ─── TOAST ───────────────────────────────────────────────
+function useToast() {
+  const [toasts, setToasts] = useState([]);
+  const add = useCallback((msg, type = 'info') => {
+    const id = Date.now();
+    setToasts(t => [...t, { id, msg, type }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), 4000);
+  }, []);
+  return { toasts, toast: add };
+}
+
+function Toasts({ toasts }) {
+  return (
+    <div className="toast-area">
+      {toasts.map(t => (
+        <div key={t.id} className={`toast toast-${t.type}`}>
+          {t.type === 'success' ? '✓' : t.type === 'error' ? '✗' : t.type === 'btc' ? '⚡' : 'ℹ'}
+          {t.msg}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ─── UTILS ───────────────────────────────────────────────
+const fmtSats = (n) => n >= 1_000_000 ? `${(n/1_000_000).toFixed(2)}M` : n >= 1_000 ? `${(n/1_000).toFixed(1)}K` : `${n}`;
+const fmtBTC  = (n) => `${(n/1e8).toFixed(8)}`;
+const relTime = (d) => {
+  const diff = (Date.now() - new Date(d)) / 1000;
+  if (diff < 60) return `${Math.round(diff)}s ago`;
+  if (diff < 3600) return `${Math.round(diff/60)}m ago`;
+  if (diff < 86400) return `${Math.round(diff/3600)}h ago`;
+  return `${Math.round(diff/86400)}d ago`;
+};
+const statusBadge = (s) => {
+  const map = {
+    open: ['badge-open','OPEN'], in_progress: ['badge-progress','IN PROGRESS'],
+    submitted: ['badge-submitted','SUBMITTED'], completed: ['badge-completed','COMPLETED'],
+    disputed: ['badge-disputed','DISPUTED'], cancelled: ['badge-cancelled','CANCELLED'],
+  };
+  const [cls, label] = map[s] || ['badge-open', s.toUpperCase()];
+  return <span className={`badge ${cls}`}>{label}</span>;
+};
+
+// ─── AUTH SCREEN ──────────────────────────────────────────
+function AuthScreen({ onLogin }) {
+  const [tab, setTab] = useState('login');
+  const [role, setRole] = useState('freelancer');
+  const [form, setForm] = useState({ username:'', email:'', password:'', display_name:'' });
+  const [loading, setLoading] = useState(false);
+  const [err, setErr] = useState('');
+
+  const set = k => e => setForm(f => ({ ...f, [k]: e.target.value }));
+
+  const submit = async () => {
+    setLoading(true); setErr('');
+    try {
+      if (tab === 'register') {
+        await api.post('/api/auth/register', { ...form, role });
+      }
+      const data = await api.post('/api/auth/login', { username: form.username, password: form.password });
+      const me = await api.get('/api/auth/me', data.access_token);
+      onLogin(data.access_token, me);
+    } catch(e) {
+      setErr(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="auth-screen">
+      <div className="auth-box">
+        <div className="auth-logo">⚡ FREELANCEBTC</div>
+        <div className="auth-tagline">Bitcoin Lightning · AI Matching · Trustless Escrow</div>
+
+        <div className="auth-tabs">
+          {['login','register'].map(t => (
+            <div key={t} className={`auth-tab ${tab===t?'active':''}`} onClick={() => setTab(t)}>
+              {t === 'login' ? 'Sign In' : 'Register'}
+            </div>
+          ))}
+        </div>
+
+        <div className="form">
+          {tab === 'register' && (
+            <>
+              <div className="field">
+                <label>Account Type</label>
+                <div className="role-toggle">
+                  <button className={`role-btn ${role==='freelancer'?'active':''}`} onClick={() => setRole('freelancer')}>
+                    🛠 Freelancer
+                  </button>
+                  <button className={`role-btn ${role==='client'?'active':''}`} onClick={() => setRole('client')}>
+                    🏢 Client
+                  </button>
+                </div>
+              </div>
+              <div className="field">
+                <label>Display Name</label>
+                <input placeholder="Satoshi Nakamoto" value={form.display_name} onChange={set('display_name')} />
+              </div>
+              <div className="field">
+                <label>Email</label>
+                <input type="email" placeholder="sat@lightning.network" value={form.email} onChange={set('email')} />
+              </div>
+            </>
+          )}
+          <div className="field">
+            <label>Username</label>
+            <input placeholder="satoshi" value={form.username} onChange={set('username')} />
+          </div>
+          <div className="field">
+            <label>Password</label>
+            <input type="password" placeholder="••••••••" value={form.password} onChange={set('password')} onKeyDown={e => e.key === 'Enter' && submit()} />
+          </div>
+          {err && <div className="text-sm text-red text-mono">{err}</div>}
+          <button className="btn btn-primary btn-lg btn-full" onClick={submit} disabled={loading}>
+            {loading ? <span className="spinner"/> : tab === 'login' ? '→ SIGN IN' : '→ CREATE ACCOUNT'}
+          </button>
+        </div>
+
+        <div className="mt-20 text-xs text-mute text-mono" style={{textAlign:'center',lineHeight:1.8}}>
+          Demo mode · No real BTC required · AI matching included
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── TASK CARD ────────────────────────────────────────────
+function TaskCard({ task, onClick, showScore }) {
+  const skills = (() => { try { return JSON.parse(task.required_skills); } catch { return []; } })();
+  return (
+    <div className="task-card" onClick={() => onClick(task)}>
+      <div className="task-header">
+        <div className="task-title">{task.title}</div>
+        <div className="task-budget">⚡ {fmtSats(task.budget_sats)} sats</div>
+      </div>
+      <div className="task-desc">{task.description}</div>
+      <div className="task-meta">
+        {statusBadge(task.status)}
+        {skills.slice(0,3).map(s => <span key={s} className="tag">{s}</span>)}
+        <span className="tag text-mute">{task.deadline_hours}h deadline</span>
+        {task.bid_count > 0 && <span className="tag cyan-tag">{task.bid_count} bids</span>}
+        {task.requires_pow && <span className="tag btc-tag">PoW</span>}
+      </div>
+      {showScore && task.ai_match_score > 0 && (
+        <div className="score-bar">
+          <div className="score-track">
+            <div className="score-fill" style={{width:`${task.ai_match_score*100}%`}}/>
+          </div>
+          <span className="score-label">AI {Math.round(task.ai_match_score*100)}% match</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── TASK DETAIL MODAL ────────────────────────────────────
+function TaskModal({ task, token, user, onClose, onRefresh, toast }) {
+  const [bid, setBid] = useState({ amount_sats: task.budget_sats, cover_letter: '', delivery_hours: 24 });
+  const [submission, setSubmission] = useState('');
+  const [bids, setBids] = useState([]);
+  const [escrow, setEscrow] = useState(null);
+  const [invoice, setInvoice] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [validation, setValidation] = useState(null);
+  const [tip, setTip] = useState(100);
+
+  const skills = (() => { try { return JSON.parse(task.required_skills); } catch { return []; } })();
+
+  useEffect(() => {
+    if (user.role === 'client' && task.client_id === user.id) {
+      api.get(`/api/tasks/${task.id}/bids`, token).then(setBids).catch(() => {});
+    }
+    api.get(`/api/payments/escrow/${task.id}`, token).then(setEscrow).catch(() => {});
+  }, [task.id]);
+
+  const placeBid = async () => {
+    setLoading(true);
+    try {
+      await api.post(`/api/tasks/${task.id}/bids`, bid, token);
+      toast('Bid placed successfully!', 'success');
+      onRefresh(); onClose();
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  };
+
+  const acceptBid = async (bidId) => {
+    setLoading(true);
+    try {
+      await api.post(`/api/tasks/${task.id}/bids/${bidId}/accept`, {}, token);
+      toast('Bid accepted! Task in progress.', 'success');
+      onRefresh(); onClose();
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  };
+
+  const fundEscrow = async () => {
+    setLoading(true);
+    try {
+      const inv = await api.post(`/api/payments/escrow/${task.id}/fund`, {}, token);
+      setInvoice(inv);
+      toast('Invoice generated! Pay to lock funds.', 'btc');
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  };
+
+  const submitWork = async () => {
+    setLoading(true);
+    try {
+      const result = await api.post(`/api/tasks/${task.id}/submit`, { submission_text: submission }, token);
+      setValidation(result);
+      toast(`AI score: ${Math.round(result.quality_score*100)}%`, result.approved ? 'success' : 'info');
+      onRefresh();
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  };
+
+  const approveTask = async () => {
+    setLoading(true);
+    try {
+      const res = await api.post(`/api/tasks/${task.id}/approve?tip_sats=${tip}`, {}, token);
+      toast(`⚡ Payment sent! ${res.amount_sats} sats`, 'btc');
+      onRefresh(); onClose();
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  };
+
+  const copyInvoice = () => {
+    navigator.clipboard.writeText(invoice.invoice);
+    toast('Invoice copied!', 'info');
+  };
+
+  const isClient      = user.role === 'client';
+  const isFreelancer  = user.role === 'freelancer';
+  const isMyTask      = task.client_id === user.id;
+  const isAssigned    = task.freelancer_id === user.id;
+  const canBid        = isFreelancer && task.status === 'open';
+  const canSubmit     = isFreelancer && isAssigned && task.status === 'in_progress';
+  const canApprove    = isClient && isMyTask && ['submitted','in_progress'].includes(task.status);
+  const canFund       = isClient && isMyTask && task.status === 'open' && (!escrow || escrow.status === 'pending');
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-title">
+          <span>{task.title}</span>
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
+
+        <div className="flex items-center gap-8 mt-4" style={{flexWrap:'wrap'}}>
+          {statusBadge(task.status)}
+          <span className="ticker">⚡ {fmtSats(task.budget_sats)} sats</span>
+          {task.requires_pow && <span className="tag btc-tag">PoW REQUIRED</span>}
+          <span className="tag text-mute">{relTime(task.created_at)}</span>
+        </div>
+
+        <hr className="divider"/>
+
+        <div className="text-sm" style={{lineHeight:1.8, color:'var(--text-dim)'}}>{task.description}</div>
+
+        {skills.length > 0 && (
+          <div className="flex gap-8 mt-12" style={{flexWrap:'wrap'}}>
+            {skills.map(s => <span key={s} className="tag">{s}</span>)}
+          </div>
+        )}
+
+        {task.ai_quality_score > 0 && (
+          <div className="mt-12">
+            <div className="score-bar">
+              <div className="score-track" style={{height:'4px'}}>
+                <div className="score-fill" style={{width:`${task.ai_quality_score*100}%`}}/>
+              </div>
+              <span className="score-label">AI quality {Math.round(task.ai_quality_score*100)}%</span>
+            </div>
+          </div>
+        )}
+
+        {/* ESCROW STATUS */}
+        {escrow && (
+          <div className="card mt-16" style={{padding:'12px 16px'}}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-mono text-mute">ESCROW</span>
+              <span className={`tag ${escrow.status==='held_in_escrow'?'green-tag':escrow.status==='released'?'cyan-tag':''}`}>
+                {escrow.status.replace('_',' ').toUpperCase()}
+              </span>
+            </div>
+            <div className="text-mono text-btc bold mt-4">⚡ {fmtSats(escrow.amount_sats)} sats locked</div>
+          </div>
+        )}
+
+        <hr className="divider"/>
+
+        {/* FUND ESCROW (client) */}
+        {canFund && !invoice && (
+          <div>
+            <div className="section-title">Fund Escrow</div>
+            <p className="text-sm text-dim" style={{marginBottom:'12px'}}>
+              Lock {fmtSats(task.budget_sats)} sats in escrow via Lightning before accepting bids.
+            </p>
+            <button className="btn btn-primary" onClick={fundEscrow} disabled={loading}>
+              {loading ? <span className="spinner"/> : '⚡ Generate Invoice'}
+            </button>
+          </div>
+        )}
+
+        {invoice && (
+          <div>
+            <div className="section-title">Lightning Invoice</div>
+            <div className="invoice-box">
+              <button className="copy-btn" onClick={copyInvoice}>COPY</button>
+              {invoice.invoice}
+            </div>
+            <div className="text-xs text-mute text-mono mt-8">
+              Amount: {fmtSats(invoice.amount_sats)} sats · Hash: {invoice.payment_hash.slice(0,16)}...
+            </div>
+          </div>
+        )}
+
+        {/* PLACE BID (freelancer) */}
+        {canBid && (
+          <div>
+            <div className="section-title">Place Bid</div>
+            <div className="form">
+              <div className="field-row">
+                <div className="field">
+                  <label>Bid Amount (sats)</label>
+                  <input type="number" value={bid.amount_sats}
+                    onChange={e => setBid(b => ({...b, amount_sats: +e.target.value}))}/>
+                </div>
+                <div className="field">
+                  <label>Delivery (hours)</label>
+                  <input type="number" value={bid.delivery_hours}
+                    onChange={e => setBid(b => ({...b, delivery_hours: +e.target.value}))}/>
+                </div>
+              </div>
+              <div className="field">
+                <label>Cover Letter</label>
+                <textarea placeholder="Explain why you're the best for this task..."
+                  value={bid.cover_letter}
+                  onChange={e => setBid(b => ({...b, cover_letter: e.target.value}))}/>
+              </div>
+              <button className="btn btn-primary" onClick={placeBid} disabled={loading}>
+                {loading ? <span className="spinner"/> : '⚡ Submit Bid'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* BIDS LIST (client) */}
+        {isMyTask && bids.length > 0 && (
+          <div>
+            <div className="section-title">Bids ({bids.length})</div>
+            <div style={{display:'flex',flexDirection:'column',gap:'10px'}}>
+              {bids.map(b => (
+                <div key={b.id} className="card" style={{padding:'14px 16px'}}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-mono text-btc bold">⚡ {fmtSats(b.amount_sats)} sats</span>
+                    <div className="flex gap-8 items-center">
+                      <span className="score-label">AI {Math.round(b.ai_score*100)}%</span>
+                      {b.status === 'pending' && (
+                        <button className="btn btn-sm btn-cyan" onClick={() => acceptBid(b.id)} disabled={loading}>
+                          ACCEPT
+                        </button>
+                      )}
+                      {b.status !== 'pending' && <span className="tag">{b.status}</span>}
+                    </div>
+                  </div>
+                  <div className="text-sm text-dim mt-8" style={{lineHeight:1.6}}>{b.cover_letter}</div>
+                  <div className="text-xs text-mute text-mono mt-4">{b.delivery_hours}h delivery · {relTime(b.created_at)}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* SUBMIT WORK (freelancer) */}
+        {canSubmit && (
+          <div>
+            <div className="section-title">Submit Work</div>
+            <div className="form">
+              <div className="field">
+                <label>Submission</label>
+                <textarea placeholder="Describe your work, paste links, code, or deliverables..."
+                  value={submission}
+                  onChange={e => setSubmission(e.target.value)}
+                  style={{minHeight:'140px'}}/>
+              </div>
+              <button className="btn btn-primary" onClick={submitWork} disabled={loading || !submission.trim()}>
+                {loading ? <span className="spinner"/> : '→ Submit for AI Review'}
+              </button>
+            </div>
+            {validation && (
+              <div className="card mt-12 card-hi">
+                <div className="flex items-center justify-between">
+                  <span className="text-mono text-xs text-mute">AI VALIDATION</span>
+                  <span className={`tag ${validation.approved?'green-tag':'red-tag'}`}>
+                    {validation.approved ? 'APPROVED' : 'NEEDS REVISION'}
+                  </span>
+                </div>
+                <div className="score-bar mt-8">
+                  <div className="score-track" style={{height:'4px'}}>
+                    <div className="score-fill" style={{width:`${validation.quality_score*100}%`}}/>
+                  </div>
+                  <span className="score-label">{Math.round(validation.quality_score*100)}%</span>
+                </div>
+                <div className="text-sm text-dim mt-8" style={{lineHeight:1.6}}>{validation.feedback}</div>
+                <div className="text-xs text-mute text-mono mt-8">
+                  SHA-256: {validation.content_hash.slice(0,24)}...
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* APPROVE + TIP (client) */}
+        {canApprove && (
+          <div>
+            <div className="section-title">Release Payment</div>
+            <div className="field-row">
+              <div className="field">
+                <label>Tip Amount (sats)</label>
+                <input type="number" value={tip} onChange={e => setTip(+e.target.value)} min={0}/>
+              </div>
+              <div className="field" style={{justifyContent:'flex-end'}}>
+                <label>&nbsp;</label>
+                <button className="btn btn-primary" onClick={approveTask} disabled={loading}>
+                  {loading ? <span className="spinner"/> : `⚡ Release ${fmtSats(task.budget_sats + tip)} sats`}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {task.submission_text && (
+          <div>
+            <div className="section-title">Submission</div>
+            <div className="invoice-box" style={{fontSize:'12px'}}>
+              {task.submission_text}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── POST TASK MODAL ──────────────────────────────────────
+function PostTaskModal({ token, onClose, onSuccess, toast }) {
+  const [form, setForm] = useState({
+    title: '', description: '', required_skills: '',
+    budget_sats: 10000, deadline_hours: 48,
+    requires_pow: false, pow_difficulty: 4,
+  });
+  const [loading, setLoading] = useState(false);
+  const set = k => e => setForm(f => ({...f, [k]: e.target.type==='checkbox' ? e.target.checked : e.target.value}));
+
+  const submit = async () => {
+    setLoading(true);
+    try {
+      const skills = form.required_skills.split(',').map(s => s.trim()).filter(Boolean);
+      await api.post('/api/tasks', {
+        ...form,
+        budget_sats: +form.budget_sats,
+        deadline_hours: +form.deadline_hours,
+        required_skills: skills,
+        pow_difficulty: +form.pow_difficulty,
+      }, token);
+      toast('Task posted!', 'success');
+      onSuccess();
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-title">
+          POST TASK
+          <button className="modal-close" onClick={onClose}>×</button>
+        </div>
+        <div className="form">
+          <div className="field">
+            <label>Title</label>
+            <input placeholder="Build a Lightning payment API" value={form.title} onChange={set('title')}/>
+          </div>
+          <div className="field">
+            <label>Description</label>
+            <textarea placeholder="Detailed requirements, deliverables, and acceptance criteria..."
+              value={form.description} onChange={set('description')} style={{minHeight:'120px'}}/>
+          </div>
+          <div className="field">
+            <label>Required Skills (comma-separated)</label>
+            <input placeholder="Python, FastAPI, Lightning Network" value={form.required_skills} onChange={set('required_skills')}/>
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label>Budget (sats)</label>
+              <input type="number" value={form.budget_sats} onChange={set('budget_sats')} min={1000}/>
+            </div>
+            <div className="field">
+              <label>Deadline (hours)</label>
+              <input type="number" value={form.deadline_hours} onChange={set('deadline_hours')} min={1}/>
+            </div>
+          </div>
+          <div className="card" style={{padding:'14px 16px'}}>
+            <div className="flex items-center gap-12">
+              <input type="checkbox" id="pow" checked={form.requires_pow} onChange={set('requires_pow')} style={{width:'auto'}}/>
+              <label htmlFor="pow" style={{fontSize:'12px',cursor:'pointer',textTransform:'none',letterSpacing:'normal'}}>
+                Require Proof-of-Work verification
+              </label>
+              {form.requires_pow && (
+                <div className="flex items-center gap-8">
+                  <label>Difficulty:</label>
+                  <input type="number" value={form.pow_difficulty} onChange={set('pow_difficulty')}
+                    min={1} max={8} style={{width:'60px'}}/>
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="flex gap-12 mt-4">
+            <button className="btn btn-secondary" onClick={onClose}>Cancel</button>
+            <button className="btn btn-primary" onClick={submit} disabled={loading || !form.title || !form.description}>
+              {loading ? <span className="spinner"/> : '⚡ Post Task'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── DASHBOARD ────────────────────────────────────────────
+function Dashboard({ user, token, toast }) {
+  const [stats, setStats] = useState(null);
+  const [myTasks, setMyTasks] = useState([]);
+  const [payments, setPayments] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [postOpen, setPostOpen] = useState(false);
+
+  const load = useCallback(async () => {
+    const [s, t, p] = await Promise.all([
+      api.get('/api/payments/stats'),
+      api.get('/api/tasks/my', token),
+      api.get('/api/payments/history', token),
+    ]);
+    setStats(s); setMyTasks(t); setPayments(p);
+  }, [token]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const isClient = user.role === 'client';
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">
+            {isClient ? 'CLIENT' : 'FREELANCER'} <span>DASHBOARD</span>
+          </div>
+          <div className="page-sub">
+            {isClient ? 'Manage tasks, review submissions, release payments'
+                       : 'Track your work, earnings, and reputation'}
+          </div>
+        </div>
+        {isClient && (
+          <button className="btn btn-primary btn-lg" onClick={() => setPostOpen(true)}>
+            + POST TASK
+          </button>
+        )}
+      </div>
+
+      <div className="content">
+        {stats && (
+          <div className="stat-row">
+            <div className="stat-tile">
+              <div className="stat-label">Total Tasks</div>
+              <div className="stat-value">{stats.total_tasks}</div>
+              <div className="stat-change">platform-wide</div>
+            </div>
+            <div className="stat-tile">
+              <div className="stat-label">{isClient ? 'Spent' : 'Earned'}</div>
+              <div className="stat-value btc">
+                ⚡ {fmtSats(isClient ? user.total_spent_sats : user.total_earned_sats)}
+              </div>
+              <div className="stat-change">sats lifetime</div>
+            </div>
+            <div className="stat-tile">
+              <div className="stat-label">Reputation</div>
+              <div className="stat-value cyan">{user.reputation_score.toFixed(1)}</div>
+              <div className="stat-change">score / 10</div>
+            </div>
+            <div className="stat-tile">
+              <div className="stat-label">Platform Volume</div>
+              <div className="stat-value green">{fmtSats(stats.total_paid_sats)}</div>
+              <div className="stat-change">sats settled</div>
+            </div>
+          </div>
+        )}
+
+        <div className="section-title">
+          {isClient ? 'Your Tasks' : 'Your Assignments'}
+        </div>
+
+        {myTasks.length === 0 ? (
+          <div className="empty">
+            <div className="empty-icon">⚡</div>
+            {isClient ? 'No tasks yet. Post your first task.' : 'No assignments yet. Browse tasks to bid.'}
+          </div>
+        ) : (
+          <div className="card-grid">
+            {myTasks.map(t => (
+              <TaskCard key={t.id} task={t} onClick={setSelected}/>
+            ))}
+          </div>
+        )}
+
+        {payments.length > 0 && (
+          <>
+            <div className="section-title mt-28">Payment History</div>
+            <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
+              {payments.slice(0,10).map(p => (
+                <div key={p.id} className="card" style={{padding:'12px 16px'}}>
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-mono text-btc bold">⚡ {fmtSats(p.amount_sats)} sats</span>
+                      <span className="tag ml-8 mt-4" style={{marginLeft:'10px'}}>{p.payment_type}</span>
+                    </div>
+                    <div>
+                      <span className={`tag ${p.status==='released'?'green-tag':'btc-tag'}`}>
+                        {p.status.replace('_',' ').toUpperCase()}
+                      </span>
+                      <span className="text-xs text-mute text-mono" style={{marginLeft:'10px'}}>
+                        {relTime(p.created_at)}
+                      </span>
+                    </div>
+                  </div>
+                  {p.memo && <div className="text-xs text-dim mt-4">{p.memo}</div>}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+
+      {selected && (
+        <TaskModal task={selected} token={token} user={user}
+          onClose={() => setSelected(null)} onRefresh={load} toast={toast}/>
+      )}
+      {postOpen && (
+        <PostTaskModal token={token} onClose={() => setPostOpen(false)}
+          onSuccess={() => { setPostOpen(false); load(); }} toast={toast}/>
+      )}
+    </div>
+  );
+}
+
+// ─── MARKETPLACE ──────────────────────────────────────────
+function Marketplace({ user, token, toast }) {
+  const [tasks, setTasks] = useState([]);
+  const [filter, setFilter] = useState({ status: 'open', skill: '' });
+  const [selected, setSelected] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [postOpen, setPostOpen] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      let path = `/api/tasks?status=${filter.status}`;
+      if (filter.skill) path += `&skill=${filter.skill}`;
+      const data = await api.get(path, token);
+      setTasks(data);
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  }, [filter, token]);
+
+  useEffect(() => { load(); }, [load]);
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">TASK <span>MARKETPLACE</span></div>
+          <div className="page-sub">Browse and bid on open tasks</div>
+        </div>
+        {user.role === 'client' && (
+          <button className="btn btn-primary btn-lg" onClick={() => setPostOpen(true)}>
+            + POST TASK
+          </button>
+        )}
+      </div>
+
+      <div className="content">
+        <div className="flex gap-12 mt-4 mb-20" style={{flexWrap:'wrap'}}>
+          {['open','in_progress','submitted','completed'].map(s => (
+            <button key={s}
+              className={`btn btn-sm ${filter.status===s?'btn-primary':'btn-secondary'}`}
+              onClick={() => setFilter(f => ({...f, status: s}))}>
+              {s.replace('_',' ').toUpperCase()}
+            </button>
+          ))}
+          <input placeholder="Filter by skill..." value={filter.skill}
+            onChange={e => setFilter(f => ({...f, skill: e.target.value}))}
+            style={{maxWidth:'200px',padding:'6px 12px',fontSize:'12px'}}/>
+        </div>
+
+        {loading ? (
+          <div className="empty"><div className="spinner" style={{margin:'0 auto'}}/></div>
+        ) : tasks.length === 0 ? (
+          <div className="empty">
+            <div className="empty-icon">🔍</div>
+            No tasks found.
+          </div>
+        ) : (
+          <div className="card-grid">
+            {tasks.map(t => (
+              <TaskCard key={t.id} task={t} onClick={setSelected}/>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {selected && (
+        <TaskModal task={selected} token={token} user={user}
+          onClose={() => setSelected(null)} onRefresh={load} toast={toast}/>
+      )}
+      {postOpen && (
+        <PostTaskModal token={token} onClose={() => setPostOpen(false)}
+          onSuccess={() => { setPostOpen(false); load(); }} toast={toast}/>
+      )}
+    </div>
+  );
+}
+
+// ─── AI MATCHING ──────────────────────────────────────────
+function AIMatching({ user, token, toast }) {
+  const [matches, setMatches] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [selected, setSelected] = useState(null);
+
+  const run = async () => {
+    if (user.skills?.length === 0) {
+      toast('Add skills to your profile first', 'error'); return;
+    }
+    setLoading(true);
+    try {
+      const data = await api.get('/api/match/tasks?limit=20', token);
+      setMatches(data);
+      toast(`Found ${data.length} matches!`, 'success');
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { run(); }, []);
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">AI <span>MATCHING</span></div>
+          <div className="page-sub">Tasks ranked by your skill profile using Claude AI</div>
+        </div>
+        <button className="btn btn-cyan" onClick={run} disabled={loading}>
+          {loading ? <span className="spinner"/> : '⟳ RUN MATCHING'}
+        </button>
+      </div>
+
+      <div className="content">
+        {user.skills?.length === 0 && (
+          <div className="card card-hi" style={{marginBottom:'20px'}}>
+            <div className="text-mono text-xs text-mute">NO SKILLS CONFIGURED</div>
+            <div className="text-sm text-dim mt-8">
+              Add skills in your profile to get AI-powered task recommendations.
+            </div>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="empty"><div className="spinner" style={{margin:'0 auto'}}/></div>
+        ) : matches.length === 0 ? (
+          <div className="empty">
+            <div className="empty-icon">🤖</div>
+            Click Run Matching to get recommendations
+          </div>
+        ) : (
+          <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+            {matches.map((m, i) => (
+              <div key={m.task_id} className="task-card" style={{display:'flex',gap:'20px',alignItems:'flex-start'}}
+                onClick={() => setSelected(m)}>
+                <div style={{
+                  fontFamily:'var(--display)',
+                  fontSize:'32px',
+                  letterSpacing:'1px',
+                  color: i === 0 ? 'var(--btc)' : 'var(--text-mute)',
+                  minWidth:'40px',
+                  lineHeight:1,
+                }}>
+                  {String(i+1).padStart(2,'0')}
+                </div>
+                <div style={{flex:1}}>
+                  <div className="flex items-center justify-between">
+                    <div className="task-title">{m.title}</div>
+                    <div className="task-budget">⚡ {fmtSats(m.budget_sats)} sats</div>
+                  </div>
+                  <div className="score-bar mt-8">
+                    <div className="score-track" style={{height:'4px'}}>
+                      <div className="score-fill" style={{width:`${m.score*100}%`}}/>
+                    </div>
+                    <span className="score-label">{Math.round(m.score*100)}% match</span>
+                  </div>
+                  <div className="text-sm text-dim mt-8" style={{lineHeight:1.6, fontStyle:'italic'}}>
+                    "{m.reason}"
+                  </div>
+                  <div className="flex gap-8 mt-8" style={{flexWrap:'wrap'}}>
+                    {m.required_skills.map(s => <span key={s} className="tag">{s}</span>)}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── PROFILE ─────────────────────────────────────────────
+function Profile({ user, token, toast, onUpdate }) {
+  const [form, setForm] = useState({
+    display_name: user.display_name || '',
+    bio: user.bio || '',
+    lightning_address: user.lightning_address || '',
+    skills: (user.skills || []).map(s => `${s.name}:${s.level}`).join(', '),
+  });
+  const [loading, setLoading] = useState(false);
+  const set = k => e => setForm(f => ({...f, [k]: e.target.value}));
+
+  const save = async () => {
+    setLoading(true);
+    try {
+      const rawSkills = form.skills.split(',').map(s => s.trim()).filter(Boolean);
+      const skills = rawSkills.map(s => {
+        const [name, level] = s.split(':');
+        return { name: name.trim(), level: parseInt(level) || 3 };
+      });
+      const updated = await api.put('/api/auth/me', {
+        display_name: form.display_name,
+        bio: form.bio,
+        lightning_address: form.lightning_address,
+        skills,
+      }, token);
+      onUpdate(updated);
+      toast('Profile updated!', 'success');
+    } catch(e) { toast(e.message, 'error'); }
+    finally { setLoading(false); }
+  };
+
+  return (
+    <div>
+      <div className="page-header">
+        <div>
+          <div className="page-title">MY <span>PROFILE</span></div>
+          <div className="page-sub">Skills, reputation, Lightning address</div>
+        </div>
+      </div>
+      <div className="content">
+        <div style={{maxWidth:'600px'}}>
+          <div className="card card-hi" style={{marginBottom:'24px',display:'flex',gap:'20px',alignItems:'center'}}>
+            <div className="avatar" style={{width:'56px',height:'56px',fontSize:'20px'}}>
+              {(user.display_name || user.username || '?')[0].toUpperCase()}
+            </div>
+            <div>
+              <div style={{fontFamily:'var(--display)',fontSize:'22px',letterSpacing:'2px'}}>
+                {user.display_name || user.username}
+              </div>
+              <div className="text-mono text-xs text-mute mt-4">
+                {user.role.toUpperCase()} · REP {user.reputation_score.toFixed(1)} / 10
+              </div>
+              <div className="flex gap-8 mt-8">
+                <span className="tag green-tag">⚡ {fmtSats(user.total_earned_sats)} earned</span>
+                <span className="tag btc-tag">⚡ {fmtSats(user.total_spent_sats)} spent</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="form">
+            <div className="field">
+              <label>Display Name</label>
+              <input value={form.display_name} onChange={set('display_name')}/>
+            </div>
+            <div className="field">
+              <label>Bio</label>
+              <textarea value={form.bio} onChange={set('bio')} placeholder="Describe your expertise..."/>
+            </div>
+            <div className="field">
+              <label>Lightning Address / LNURL</label>
+              <input value={form.lightning_address} onChange={set('lightning_address')}
+                placeholder="satoshi@getalby.com"/>
+            </div>
+            <div className="field">
+              <label>Skills (name:level, comma-separated — level 1–5)</label>
+              <input value={form.skills} onChange={set('skills')}
+                placeholder="Python:5, Lightning Network:4, React:3"/>
+            </div>
+            <div>
+              <button className="btn btn-primary" onClick={save} disabled={loading}>
+                {loading ? <span className="spinner"/> : '→ SAVE PROFILE'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────
+function App() {
+  const [token, setToken] = useState(() => localStorage.getItem('flbtc_token'));
+  const [user, setUser] = useState(null);
+  const [page, setPage] = useState('dashboard');
+  const [loading, setLoading] = useState(true);
+  const { toasts, toast } = useToast();
+
+  useEffect(() => {
+    if (!token) { setLoading(false); return; }
+    api.get('/api/auth/me', token)
+      .then(me => { setUser(me); setLoading(false); })
+      .catch(() => { localStorage.removeItem('flbtc_token'); setToken(null); setLoading(false); });
+  }, [token]);
+
+  const handleLogin = (tok, me) => {
+    localStorage.setItem('flbtc_token', tok);
+    setToken(tok); setUser(me);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('flbtc_token');
+    setToken(null); setUser(null); setPage('dashboard');
+  };
+
+  if (loading) return (
+    <div style={{height:'100vh',display:'flex',alignItems:'center',justifyContent:'center',flexDirection:'column',gap:'16px'}}>
+      <div className="logo-mark" style={{fontSize:'36px'}}>⚡ FREELANCEBTC</div>
+      <div className="spinner"/>
+    </div>
+  );
+
+  if (!token || !user) return (
+    <>
+      <AuthScreen onLogin={handleLogin}/>
+      <Toasts toasts={toasts}/>
+    </>
+  );
+
+  const isFreelancer = user.role === 'freelancer';
+  const nav = [
+    { id: 'dashboard',   icon: '⬛', label: 'Dashboard' },
+    { id: 'marketplace', icon: '◈',  label: 'Marketplace' },
+    ...(isFreelancer ? [{ id: 'ai', icon: '⟁', label: 'AI Matching' }] : []),
+    { id: 'profile',     icon: '◉',  label: 'Profile' },
+  ];
+
+  const renderPage = () => {
+    switch(page) {
+      case 'dashboard':   return <Dashboard   user={user} token={token} toast={toast}/>;
+      case 'marketplace': return <Marketplace user={user} token={token} toast={toast}/>;
+      case 'ai':          return <AIMatching  user={user} token={token} toast={toast}/>;
+      case 'profile':     return <Profile     user={user} token={token} toast={toast}
+                                  onUpdate={u => setUser(u)}/>;
+      default:            return <Dashboard   user={user} token={token} toast={toast}/>;
+    }
+  };
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <div className="sidebar-logo">
+          <div className="logo-mark">⚡ FLBTC</div>
+          <div className="logo-sub">Lightning Marketplace</div>
+        </div>
+        <nav className="nav">
+          {nav.map(n => (
+            <div key={n.id} className={`nav-item ${page===n.id?'active':''}`} onClick={() => setPage(n.id)}>
+              <span className="nav-icon">{n.icon}</span>
+              {n.label}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <div className="user-chip">
+            <div className="avatar">
+              {(user.display_name || user.username || '?')[0].toUpperCase()}
+            </div>
+            <div className="user-info">
+              <div className="user-name">{user.display_name || user.username}</div>
+              <div className="user-role">{user.role}</div>
+            </div>
+            <button className="logout-btn" onClick={handleLogout} title="Logout">⏻</button>
+          </div>
+          <div className="ln-indicator mt-8">
+            ⚡ DEMO MODE ACTIVE
+          </div>
+        </div>
+      </aside>
+
+      <main className="main">
+        {renderPage()}
+      </main>
+
+      <Toasts toasts={toasts}/>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
