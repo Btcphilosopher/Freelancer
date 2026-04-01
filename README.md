@@ -1,4 +1,4 @@
-# ⚡ FreelanceBTC — Bitcoin Lightning Marketplace
+# ⚡ Freelancer — Bitcoin Lightning Marketplace
 
 > AI-powered freelancer marketplace with trustless Lightning micropayments, escrow, and content verification.
 
